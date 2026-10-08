@@ -41,6 +41,7 @@ class MockPrefs(
     override var punctuationPairing: Boolean = true,
     override var homophoneMultiReading: Boolean = false,
     override var uppercaseLettersInChinese: Boolean = false,
+    override var hideImpossibleKeys: Boolean = false,
 ) : IMEPreferences {
     override fun domainEnabled(key: String) = true
     override fun domainPriority(key: String) = 0
@@ -341,6 +342,73 @@ class InputEngineTest {
         engine.toggleEnglishMode()
         assertTrue("toggle 後為英文", engine.isEnglishMode)
         assertTrue("toggle 也不顯示 toast（工具列鍵已反映狀態）", mock.toasts.isEmpty())
+    }
+
+    @Test
+    fun testHideImpossibleKeysPreference() {
+        val prefs = MockPrefs()
+        assertFalse("hideImpossibleKeys defaults to false", prefs.hideImpossibleKeys)
+        prefs.hideImpossibleKeys = true
+        assertTrue("hideImpossibleKeys can be set to true", prefs.hideImpossibleKeys)
+    }
+
+    @Test
+    fun testValidNextKeysDuringComposing() {
+        val (engine, _) = makeEngine()
+        // 未組字時 validNextKeys 為 null
+        assertEquals("composing 為空時 validNextKeys 為 null", null, engine.validNextKeys())
+
+        // 打 "a"：fixture 內有 a (日), aa (昌), ab (明) → 下一個有效按鍵為 'a', 'b'
+        engine.handleLetter("a")
+        assertEquals("a 的下一按鍵為 a, b", setOf('a', 'b'), engine.validNextKeys())
+
+        // 再打 "b"："ab" 無法再延伸，validNextKeys 應為 emptySet()
+        engine.handleLetter("b")
+        assertEquals("ab 無法再延伸，validNextKeys 為 emptySet", emptySet<Char>(), engine.validNextKeys())
+
+        // 清空
+        engine.handleEscape()
+        assertEquals("Escape 後 composing 為空，validNextKeys 為 null", null, engine.validNextKeys())
+
+        // 切至英文模式：validNextKeys 應為 null
+        engine.setEnglishMode(true)
+        assertEquals("英文模式下 validNextKeys 為 null", null, engine.validNextKeys())
+    }
+
+    @Test
+    fun testValidNextKeysWithVRSF() {
+        val (engine, _) = makeEngine()
+        // hj 在 FIXTURE_CIN 中有 2 個候選 (手, 乎)
+        engine.handleLetter("h")
+        engine.handleLetter("j")
+        assertEquals(listOf("手", "乎"), engine.currentCandidates)
+        // hj 無可延伸的下一按鍵，但有第 2 個候選字，故 'v' (選第 2 候選) 應包含在 validNextKeys 中
+        assertEquals(setOf('v'), engine.validNextKeys())
+
+        // 測試 5 個候選字的情況
+        val customCin = """%gen_inp
+%ename Test5
+%cname 測試5
+%selkey 1234567890
+%chardef begin
+x 壹
+x 貳
+x 參
+x 肆
+x 伍
+%chardef end
+"""
+        val path = File(System.getProperty("java.io.tmpdir"), "ohmybias_test_vrsf_${UUID.randomUUID()}.cin")
+        path.writeText(customCin, Charsets.UTF_8)
+        val table = CINTable()
+        table.load(path.path)
+        path.delete()
+
+        val engine5 = InputEngine(cinTable = table, prefs = MockPrefs())
+        engine5.handleLetter("x")
+        assertEquals(5, engine5.currentCandidates.size)
+        // 5 個候選字：v, r, s, f 可分別選擇第 2, 3, 4, 5 個候选字
+        assertEquals(setOf('v', 'r', 's', 'f'), engine5.validNextKeys())
     }
 }
 

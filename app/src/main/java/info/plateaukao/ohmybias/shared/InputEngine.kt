@@ -799,9 +799,18 @@ class InputEngine(
 
     private fun canExtendCode(code: String): Boolean = cinTable.validNextKeys(code).isNotEmpty()
 
-    fun validNextKeys(): Set<Char> = sync {
-        if (_composing.isEmpty()) return@sync emptySet()
-        cinTable.validNextKeys(_composing)
+    fun validNextKeys(): Set<Char>? = sync {
+        if (_composing.isEmpty() || _isWildcard || _isEnglishMode || _isZhuyinMode || _isPinyinMode || _isSameSoundMode || _isInCommaCommand || _isPinMode) {
+            return@sync null
+        }
+        val next = cinTable.validNextKeys(_composing).toMutableSet()
+        val vrsfMap = listOf('v' to 1, 'r' to 2, 's' to 3, 'f' to 4)
+        for ((char, idx) in vrsfMap) {
+            if (_currentCandidates.size > idx) {
+                next.add(char)
+            }
+        }
+        next
     }
 
     private fun refreshCandidates() {
