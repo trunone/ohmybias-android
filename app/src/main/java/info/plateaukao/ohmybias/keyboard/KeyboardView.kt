@@ -306,13 +306,18 @@ class KeyboardView(context: Context) : ViewGroup(context) {
 
     private var gapTouchTarget: KeyButton? = null
 
+    /// 按下落在隱藏鍵（組字時不可能的鍵）上 → 整段手勢吞掉，不轉給鄰鍵、也不讓事件漏出去
+    private var swallowedGesture = false
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (panelView != null || keyButtons.isEmpty()) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                swallowedGesture = false
                 val target = nearestKey(event.x, event.y) ?: return false
                 if (target.visibility != View.VISIBLE) {
                     gapTouchTarget = null
+                    swallowedGesture = true
                     return true
                 }
                 gapTouchTarget = target
@@ -320,6 +325,10 @@ class KeyboardView(context: Context) : ViewGroup(context) {
                 return true
             }
             MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (swallowedGesture) {
+                    if (event.actionMasked != MotionEvent.ACTION_MOVE) swallowedGesture = false
+                    return true
+                }
                 val target = gapTouchTarget ?: return false
                 forwardTouch(target, event)
                 if (event.actionMasked != MotionEvent.ACTION_MOVE) gapTouchTarget = null
@@ -337,15 +346,11 @@ class KeyboardView(context: Context) : ViewGroup(context) {
     }
 
     private fun nearestKey(x: Float, y: Float): KeyButton? {
-        var best: KeyButton? = null
-        var bestDist = Float.MAX_VALUE
-        for (b1 in keyButtons) {
-            val dx = max(max(b1.left - x, 0f), x - b1.right)
-            val dy = max(max(b1.top - y, 0f), y - b1.bottom)
-            val d = dx * dx + dy * dy
-            if (d < bestDist) { bestDist = d; best = b1 }
+        val rects = keyButtons.map {
+            KeyRect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat())
         }
-        return best
+        val index = KeyHitTest.nearestIndex(x, y, rects)
+        return if (index >= 0) keyButtons[index] else null
     }
 
     // MARK: - 長按彈出選單
@@ -398,6 +403,40 @@ class KeyboardView(context: Context) : ViewGroup(context) {
 
     // MARK: - 版面定義
 
+    /// 版面「純函式」—— 只依參數決定鍵帽，供 JVM 測試直接驗證（測試不再複製一份邏輯）。
+    companion object {
+        /// 第三排前導鍵（sweetlime 版面）：英文模式＝shift；中文模式＝「英」切換鍵，
+        /// 開啟「🌐 鍵改為英/米切換」時讓位給同音字「同/組」鍵（沒有 🌐 鍵可改時維持「英」）。
+        fun row3LeadingSpec(
+            needsInputModeSwitchKey: Boolean,
+            globeAsLanguageKey: Boolean,
+            isEnglishMode: Boolean,
+            isSameSoundMode: Boolean,
+            isShifted: Boolean,
+        ): KeySpec = when {
+            isEnglishMode ->
+                KeySpec(if (isShifted) "⬆" else "⇧", KeyAction.Shift, isSpecial = true)
+            globeAsLanguageKey && needsInputModeSwitchKey ->
+                KeySpec(if (isSameSoundMode) "組" else "同", KeyAction.EnterHomophone, isSpecial = true)
+            else ->
+                KeySpec("英", KeyAction.ToggleLanguage, isSpecial = true)
+        }
+
+        /// 底列輸入法切換鍵：預設 🌐；開啟後改為「英/米」切換。系統不需切換鍵時回 null。
+        fun row4SwitchSpec(
+            needsInputModeSwitchKey: Boolean,
+            globeAsLanguageKey: Boolean,
+            isEnglishMode: Boolean,
+        ): KeySpec? {
+            if (!needsInputModeSwitchKey) return null
+            return if (globeAsLanguageKey) {
+                KeySpec(if (isEnglishMode) "米" else "英", KeyAction.ToggleLanguage, widthMultiplier = 1.0f, isSpecial = true)
+            } else {
+                KeySpec("🌐", KeyAction.Globe, widthMultiplier = 1.0f, isSpecial = true, isGlobe = true)
+            }
+        }
+    }
+
     class KeySpec(
         val label: String,
         val action: KeyAction,
@@ -436,16 +475,13 @@ class KeyboardView(context: Context) : ViewGroup(context) {
         )
         // 第三排前導鍵（sweetlime 版面）：中文模式＝「英」切換鍵（若開啟 🌐 切換則改為同音字「同/組」鍵）、英文模式＝shift
         val row3 = mutableListOf<KeySpec>()
-        if (isEnglishMode) {
-            row3.add(KeySpec(if (isShifted) "⬆" else "⇧", KeyAction.Shift, isSpecial = true))
-        } else {
-            if (Prefs.globeAsLanguageKey && needsInputModeSwitchKey) {
-                val label = if (isSameSoundMode) "組" else "同"
-                row3.add(KeySpec(label, KeyAction.EnterHomophone, isSpecial = true))
-            } else {
-                row3.add(KeySpec("英", KeyAction.ToggleLanguage, isSpecial = true))
-            }
-        }
+        row3.add(row3LeadingSpec(
+            needsInputModeSwitchKey = needsInputModeSwitchKey,
+            globeAsLanguageKey = Prefs.globeAsLanguageKey,
+            isEnglishMode = isEnglishMode,
+            isSameSoundMode = isSameSoundMode,
+            isShifted = isShifted,
+        ))
         row3 += r3.map(::key)
         row3.add(KeySpec("⌫", KeyAction.Backspace, widthMultiplier = 1.4f, isSpecial = true))
 
@@ -458,13 +494,11 @@ class KeyboardView(context: Context) : ViewGroup(context) {
         if (show123Key) {
             row4.add(KeySpec("123", KeyAction.Page(numericPage), isSpecial = true))
         }
-        if (needsInputModeSwitchKey) {
-            if (Prefs.globeAsLanguageKey) {
-                row4.add(KeySpec(if (isEnglishMode) "米" else "英", KeyAction.ToggleLanguage, widthMultiplier = 1.0f, isSpecial = true))
-            } else {
-                row4.add(KeySpec("🌐", KeyAction.Globe, widthMultiplier = 1.0f, isSpecial = true, isGlobe = true))
-            }
-        }
+        row4SwitchSpec(
+            needsInputModeSwitchKey = needsInputModeSwitchKey,
+            globeAsLanguageKey = Prefs.globeAsLanguageKey,
+            isEnglishMode = isEnglishMode,
+        )?.let(row4::add)
         row4.add(KeySpec(",", KeyAction.Letter(","),
             swipeUp = swipeEntry(SwipeData.up[","], up = true),
             swipeDown = swipeEntry(SwipeData.down[","], up = false),

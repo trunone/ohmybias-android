@@ -1,63 +1,45 @@
 package info.plateaukao.ohmybias.keyboard
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
-import kotlin.math.max
 
+/// 組字時隱藏鍵（不可能的下一字根）的觸控 → 走真正的命中測試（KeyHitTest），
+/// 落在隱藏鍵上的觸控不會被鄰鍵（⌫／空白）吃掉。
 class HiddenKeyTouchTest {
 
-    data class TestKey(
-        val name: String,
-        val left: Float,
-        val top: Float,
-        val right: Float,
-        val bottom: Float,
-        var isVisible: Boolean = true
-    )
+    // 模擬第三排，鍵與鍵之間留 20px 間隙（實際版面有 keySpacing）：
+    // [m: 100–150] [l: 170–220（hidden／不可能）] [⌫: 240–300]
+    private val keyM = KeyRect(100f, 100f, 150f, 150f)
+    private val keyL = KeyRect(170f, 100f, 220f, 150f)
+    private val keyBackspace = KeyRect(240f, 100f, 300f, 150f)
+    private val keys = listOf(keyM, keyL, keyBackspace)
+    private val hidden = setOf(1)
 
-    private fun nearestKey(keys: List<TestKey>, x: Float, y: Float): TestKey? {
-        var best: TestKey? = null
-        var bestDist = Float.MAX_VALUE
-        for (b1 in keys) {
-            val dx = max(max(b1.left - x, 0f), x - b1.right)
-            val dy = max(max(b1.top - y, 0f), y - b1.bottom)
-            val d = dx * dx + dy * dy
-            if (d < bestDist) {
-                bestDist = d
-                best = b1
-            }
-        }
-        return best
-    }
-
-    private fun handleTouchActionDown(keys: List<TestKey>, x: Float, y: Float): TestKey? {
-        val target = nearestKey(keys, x, y) ?: return null
-        if (!target.isVisible) {
-            return null // Do not trigger any target key
-        }
-        return target
+    /// 回傳實際會被按下的鍵索引；命中隱藏鍵 = 不觸發任何鍵。
+    private fun pressedKey(x: Float, y: Float): Int? {
+        val i = KeyHitTest.nearestIndex(x, y, keys)
+        return if (i < 0 || i in hidden) null else i
     }
 
     @Test
-    fun whenKeyIsHidden_touchingNearestToHiddenKeyDoesNotTriggerAdjacentKey() {
-        // Layout simulating Row 3: [m (visible)] [l (hidden/impossible)] [Backspace (visible)]
-        val keyM = TestKey("m", 100f, 100f, 150f, 150f, isVisible = true)
-        val keyL = TestKey("l", 150f, 100f, 200f, 150f, isVisible = false)
-        val keyBackspace = TestKey("backspace", 200f, 100f, 270f, 150f, isVisible = true)
+    fun touchingHiddenKeyAreaDoesNotTriggerAdjacentKey() {
+        assertEquals(null, pressedKey(195f, 125f))   // 隱藏 l 的正中央
+        assertEquals(0, pressedKey(125f, 125f))      // m
+        assertEquals(2, pressedKey(270f, 125f))      // ⌫
+    }
 
-        val keys = listOf(keyM, keyL, keyBackspace)
+    @Test
+    fun hiddenKeyStillWinsTheNearestKeyRaceInTheGap() {
+        // 間隙偏 l 一側：最近的仍是隱藏鍵 → 吞掉，不落到 ⌫
+        assertEquals(1, KeyHitTest.nearestIndex(225f, 125f, keys))
+        assertEquals(null, pressedKey(225f, 125f))
+        // 間隙偏 ⌫ 一側才輪到 ⌫
+        assertEquals(2, KeyHitTest.nearestIndex(235f, 125f, keys))
+        assertEquals(2, pressedKey(235f, 125f))
+    }
 
-        // Touch at x=175, y=125 (directly on the hidden 'l' key area)
-        val targetOnL = handleTouchActionDown(keys, 175f, 125f)
-        assertNull("Touching hidden key area should not trigger any key (e.g. backspace)", targetOnL)
-
-        // Touch near 'm'
-        val targetOnM = handleTouchActionDown(keys, 110f, 125f)
-        assertEquals("m", targetOnM?.name)
-
-        // Touch near 'backspace'
-        val targetOnBackspace = handleTouchActionDown(keys, 250f, 125f)
-        assertEquals("backspace", targetOnBackspace?.name)
+    @Test
+    fun emptyLayoutHasNoNearestKey() {
+        assertEquals(-1, KeyHitTest.nearestIndex(10f, 10f, emptyList()))
     }
 }

@@ -2,59 +2,45 @@ package info.plateaukao.ohmybias.keyboard
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/// 「🌐 鍵改為英/米切換鍵」的鍵帽決策 —— 直接呼叫 KeyboardView 的版面純函式，
+/// 不另外複製一份邏輯（否則改了實作測試也不會紅）。
 class GlobeKeyOptionTest {
 
-    private fun createRow3LeadingKeySpec(
-        needsInputModeSwitchKey: Boolean,
+    private fun row3(
+        needsInputModeSwitchKey: Boolean = true,
         globeAsLanguageKey: Boolean,
-        isEnglishMode: Boolean,
+        isEnglishMode: Boolean = false,
         isSameSoundMode: Boolean = false,
-        isShifted: Boolean = false
-    ): KeyboardView.KeySpec {
-        return if (isEnglishMode) {
-            KeyboardView.KeySpec(if (isShifted) "⬆" else "⇧", KeyAction.Shift, isSpecial = true)
-        } else {
-            if (globeAsLanguageKey && needsInputModeSwitchKey) {
-                val label = if (isSameSoundMode) "組" else "同"
-                KeyboardView.KeySpec(label, KeyAction.EnterHomophone, isSpecial = true)
-            } else {
-                KeyboardView.KeySpec("英", KeyAction.ToggleLanguage, isSpecial = true)
-            }
-        }
-    }
+        isShifted: Boolean = false,
+    ): KeyboardView.KeySpec = KeyboardView.row3LeadingSpec(
+        needsInputModeSwitchKey = needsInputModeSwitchKey,
+        globeAsLanguageKey = globeAsLanguageKey,
+        isEnglishMode = isEnglishMode,
+        isSameSoundMode = isSameSoundMode,
+        isShifted = isShifted,
+    )
 
-    private fun createRow4SwitchKeySpec(
-        needsInputModeSwitchKey: Boolean,
+    private fun row4(
+        needsInputModeSwitchKey: Boolean = true,
         globeAsLanguageKey: Boolean,
-        isEnglishMode: Boolean
-    ): KeyboardView.KeySpec? {
-        if (!needsInputModeSwitchKey) return null
-        return if (globeAsLanguageKey) {
-            KeyboardView.KeySpec(if (isEnglishMode) "米" else "英", KeyAction.ToggleLanguage, widthMultiplier = 1.0f, isSpecial = true)
-        } else {
-            KeyboardView.KeySpec("🌐", KeyAction.Globe, widthMultiplier = 1.0f, isSpecial = true, isGlobe = true)
-        }
-    }
+        isEnglishMode: Boolean = false,
+    ): KeyboardView.KeySpec? = KeyboardView.row4SwitchSpec(
+        needsInputModeSwitchKey = needsInputModeSwitchKey,
+        globeAsLanguageKey = globeAsLanguageKey,
+        isEnglishMode = isEnglishMode,
+    )
 
     @Test
     fun defaultRow3AndRow4KeyWhenOptionDisabled() {
-        val row3Spec = createRow3LeadingKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = false,
-            isEnglishMode = false
-        )
+        val row3Spec = row3(globeAsLanguageKey = false)
         assertEquals("英", row3Spec.label)
         assertEquals(KeyAction.ToggleLanguage, row3Spec.action)
 
-        val row4Spec = createRow4SwitchKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = false,
-            isEnglishMode = false
-        )
-        requireNotNull(row4Spec)
+        val row4Spec = requireNotNull(row4(globeAsLanguageKey = false))
         assertEquals("🌐", row4Spec.label)
         assertEquals(KeyAction.Globe, row4Spec.action)
         assertTrue(row4Spec.isGlobe)
@@ -62,21 +48,11 @@ class GlobeKeyOptionTest {
 
     @Test
     fun row3IsHomophoneKeyAndRow4IsLanguageToggleKeyWhenOptionEnabledInChineseMode() {
-        val row3Spec = createRow3LeadingKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = true,
-            isEnglishMode = false,
-            isSameSoundMode = false
-        )
+        val row3Spec = row3(globeAsLanguageKey = true)
         assertEquals("同", row3Spec.label)
         assertEquals(KeyAction.EnterHomophone, row3Spec.action)
 
-        val row4Spec = createRow4SwitchKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = true,
-            isEnglishMode = false
-        )
-        requireNotNull(row4Spec)
+        val row4Spec = requireNotNull(row4(globeAsLanguageKey = true))
         assertEquals("英", row4Spec.label)
         assertEquals(KeyAction.ToggleLanguage, row4Spec.action)
         assertFalse(row4Spec.isGlobe)
@@ -84,34 +60,38 @@ class GlobeKeyOptionTest {
 
     @Test
     fun row3DisplaysZuWhenHomophoneModeActive() {
-        val row3Spec = createRow3LeadingKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = true,
-            isEnglishMode = false,
-            isSameSoundMode = true
-        )
+        val row3Spec = row3(globeAsLanguageKey = true, isSameSoundMode = true)
         assertEquals("組", row3Spec.label)
         assertEquals(KeyAction.EnterHomophone, row3Spec.action)
     }
 
     @Test
     fun row3IsShiftAndRow4IsLanguageToggleKeyWhenOptionEnabledInEnglishMode() {
-        val row3Spec = createRow3LeadingKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = true,
-            isEnglishMode = true
-        )
+        val row3Spec = row3(globeAsLanguageKey = true, isEnglishMode = true)
         assertEquals("⇧", row3Spec.label)
         assertEquals(KeyAction.Shift, row3Spec.action)
 
-        val row4Spec = createRow4SwitchKeySpec(
-            needsInputModeSwitchKey = true,
-            globeAsLanguageKey = true,
-            isEnglishMode = true
-        )
-        requireNotNull(row4Spec)
+        val row4Spec = requireNotNull(row4(globeAsLanguageKey = true, isEnglishMode = true))
         assertEquals("米", row4Spec.label)
         assertEquals(KeyAction.ToggleLanguage, row4Spec.action)
         assertFalse(row4Spec.isGlobe)
+    }
+
+    @Test
+    fun shiftedEnglishRow3ShowsFilledArrow() {
+        val row3Spec = row3(globeAsLanguageKey = true, isEnglishMode = true, isShifted = true)
+        assertEquals("⬆", row3Spec.label)
+        assertEquals(KeyAction.Shift, row3Spec.action)
+    }
+
+    /// 系統不需要輸入法切換鍵時，底列沒有 🌐 可換 —— 第三排必須留著「英」，
+    /// 否則中文模式就再也切不回英文。
+    @Test
+    fun noSwitchKeyKeepsEngKeyAndDropsRow4Switch() {
+        val row3Spec = row3(needsInputModeSwitchKey = false, globeAsLanguageKey = true)
+        assertEquals("英", row3Spec.label)
+        assertEquals(KeyAction.ToggleLanguage, row3Spec.action)
+
+        assertNull(row4(needsInputModeSwitchKey = false, globeAsLanguageKey = true))
     }
 }
