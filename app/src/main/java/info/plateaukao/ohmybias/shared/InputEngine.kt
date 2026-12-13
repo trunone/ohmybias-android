@@ -577,6 +577,23 @@ class InputEngine(
 
     // MARK: - 同音字
 
+    /// 進出同音字模式 —— `,,TO` 與空白鍵滑動共用同一段切換（回傳切換後的顯示標籤）。
+    private fun toggleSameSoundModeImpl(): String {
+        _isSameSoundMode = !_isSameSoundMode
+        _sameSoundBase = ""; _composing = ""
+        _currentCandidates = emptyList()
+        if (_isSameSoundMode) {
+            _isZhuyinMode = false; clearZhuyinSlots()
+            _isPinyinMode = false; _pinyinBuffer = ""
+            delegate?.engineDidShowToast("同音字模式：打碼送字後列同音字")
+        } else {
+            delegate?.engineDidShowToast(currentModeLabelImpl)
+        }
+        delegate?.engineDidClearComposing()
+        notifyCandidates()
+        return if (_isSameSoundMode) "同" else currentModeLabelImpl
+    }
+
     private fun handleSameSound() {
         val results = zhuyinLookup.lookup(_sameSoundBase)
         val first = results.firstOrNull() ?: run { resetComposing(); return }
@@ -661,22 +678,7 @@ class InputEngine(
             }
             return
         }
-        if (cmd == "to") {
-            _isSameSoundMode = !_isSameSoundMode
-            if (_isSameSoundMode) {
-                _isZhuyinMode = false; clearZhuyinSlots()
-                _isPinyinMode = false; _pinyinBuffer = ""
-                _sameSoundBase = ""; _composing = ""
-                delegate?.engineDidClearComposing()
-                delegate?.engineDidShowToast("同音字模式：打碼送字後列同音字")
-            } else {
-                _sameSoundBase = ""; _composing = ""
-                delegate?.engineDidClearComposing()
-                _currentCandidates = emptyList(); notifyCandidates()
-                delegate?.engineDidShowToast(currentModeLabelImpl)
-            }
-            return
-        }
+        if (cmd == "to") { toggleSameSoundModeImpl(); return }
         val mode = modeMap[cmd] ?: run {
             delegate?.engineDidShowToast("未知命令 ,,${cmd.uppercase()}\n完整說明見設定頁"); return
         }
@@ -698,21 +700,7 @@ class InputEngine(
             delegate?.engineDidShowToast("注")
             return@sync "注"
         }
-        if (name == "to") {
-            if (_isSameSoundMode) {
-                _isSameSoundMode = false; _sameSoundBase = ""; _composing = ""
-                _currentCandidates = emptyList(); notifyCandidates()
-                delegate?.engineDidClearComposing()
-                delegate?.engineDidShowToast(currentModeLabelImpl)
-                return@sync currentModeLabelImpl
-            } else {
-                _isSameSoundMode = true; _sameSoundBase = ""; _composing = ""
-                delegate?.engineDidClearComposing()
-                if (_isZhuyinMode) exitZhuyinModeImpl()
-                delegate?.engineDidShowToast("同音字模式")
-                return@sync "同"
-            }
-        }
+        if (name == "to") return@sync toggleSameSoundModeImpl()
         // 一般輸入模式
         if (_isZhuyinMode) { _isZhuyinMode = false; clearZhuyinSlots(); _currentCandidates = emptyList(); notifyCandidates() }
         if (_isSameSoundMode) { _isSameSoundMode = false; _sameSoundBase = ""; _composing = "" }
