@@ -36,6 +36,7 @@ class KeyboardView(context: Context) : ViewGroup(context) {
         set(value) {
             if (field == value) return
             field = value
+            shiftState.reset()
             reloadKeys()
         }
     var isSameSoundMode = false
@@ -44,7 +45,7 @@ class KeyboardView(context: Context) : ViewGroup(context) {
             field = value
             reloadKeys()
         }
-    var isShifted = false
+    internal val shiftState = ShiftState()
     var needsInputModeSwitchKey = true
     /// Enter 鍵顯示文字（依 host app 的 imeOptions：搜尋/前往/送出…）
     var returnKeyLabel = "⏎"
@@ -405,17 +406,18 @@ class KeyboardView(context: Context) : ViewGroup(context) {
 
     /// 版面「純函式」—— 只依參數決定鍵帽，供 JVM 測試直接驗證（測試不再複製一份邏輯）。
     companion object {
-        /// 第三排前導鍵（sweetlime 版面）：英文模式＝shift；中文模式＝「英」切換鍵，
-        /// 開啟「🌐 鍵改為英/米切換」時讓位給同音字「同/組」鍵（沒有 🌐 鍵可改時維持「英」）。
+        /// 第三排前導鍵（sweetlime 版面）：英文模式＝shift（⇧／⬆／⇪ 由呼叫端依 ShiftState 決定）；
+        /// 中文模式＝「英」切換鍵，開啟「🌐 鍵改為英/米切換」時讓位給同音字「同/組」鍵
+        /// （沒有 🌐 鍵可改時維持「英」）。
         fun row3LeadingSpec(
             needsInputModeSwitchKey: Boolean,
             globeAsLanguageKey: Boolean,
             isEnglishMode: Boolean,
             isSameSoundMode: Boolean,
-            isShifted: Boolean,
+            shiftLabel: String,
         ): KeySpec = when {
             isEnglishMode ->
-                KeySpec(if (isShifted) "⬆" else "⇧", KeyAction.Shift, isSpecial = true)
+                KeySpec(shiftLabel, KeyAction.Shift, isSpecial = true)
             globeAsLanguageKey && needsInputModeSwitchKey ->
                 KeySpec(if (isSameSoundMode) "組" else "同", KeyAction.EnterHomophone, isSpecial = true)
             else ->
@@ -465,7 +467,7 @@ class KeyboardView(context: Context) : ViewGroup(context) {
         val r2 = "asdfghjkl".map { it.toString() }
         val r3 = "zxcvbnm".map { it.toString() }
         // 鍵面大寫：英文模式看 shift；中文模式看偏好（字根表慣用大寫）。action 一律小寫碼
-        val uppercase = if (isEnglishMode) isShifted else Prefs.uppercaseLettersInChinese
+        val uppercase = if (isEnglishMode) shiftState.isShifted else Prefs.uppercaseLettersInChinese
         fun key(s: String): KeySpec = KeySpec(
             label = if (uppercase) s.uppercase() else s,
             action = KeyAction.Letter(s),
@@ -480,7 +482,7 @@ class KeyboardView(context: Context) : ViewGroup(context) {
             globeAsLanguageKey = Prefs.globeAsLanguageKey,
             isEnglishMode = isEnglishMode,
             isSameSoundMode = isSameSoundMode,
-            isShifted = isShifted,
+            shiftLabel = if (shiftState.isCapsLocked) "⇪" else if (shiftState.isShifted) "⬆" else "⇧",
         ))
         row3 += r3.map(::key)
         row3.add(KeySpec("⌫", KeyAction.Backspace, widthMultiplier = 1.4f, isSpecial = true))
@@ -704,10 +706,11 @@ class KeyButton(
                     repeatRunnable = rep
                     handler2.postDelayed(rep, 400)
                 }
-                if (spec.longPress != null) {
+                if (spec.longPress != null || spec.action is KeyAction.Shift) {
                     val lp = Runnable {
                         isInLongPress = true
-                        host.showPopup(this)
+                        if (spec.action is KeyAction.Shift) host.onKey?.invoke(KeyAction.CapsLock)
+                        else host.showPopup(this)
                     }
                     longPressRunnable = lp
                     handler2.postDelayed(lp, 400)

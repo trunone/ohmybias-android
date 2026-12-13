@@ -15,13 +15,13 @@ class GlobeKeyOptionTest {
         globeAsLanguageKey: Boolean,
         isEnglishMode: Boolean = false,
         isSameSoundMode: Boolean = false,
-        isShifted: Boolean = false,
+        shiftLabel: String = "⇧",
     ): KeyboardView.KeySpec = KeyboardView.row3LeadingSpec(
         needsInputModeSwitchKey = needsInputModeSwitchKey,
         globeAsLanguageKey = globeAsLanguageKey,
         isEnglishMode = isEnglishMode,
         isSameSoundMode = isSameSoundMode,
-        isShifted = isShifted,
+        shiftLabel = shiftLabel,
     )
 
     private fun row4(
@@ -77,11 +77,14 @@ class GlobeKeyOptionTest {
         assertFalse(row4Spec.isGlobe)
     }
 
+    /// Shift 鍵帽由 ShiftState 決定（⇧ → ⬆ → ⇪）；本函式只負責把它放到第三排第一顆。
     @Test
-    fun shiftedEnglishRow3ShowsFilledArrow() {
-        val row3Spec = row3(globeAsLanguageKey = true, isEnglishMode = true, isShifted = true)
-        assertEquals("⬆", row3Spec.label)
-        assertEquals(KeyAction.Shift, row3Spec.action)
+    fun englishRow3UsesShiftStateLabelPassedIn() {
+        listOf("⇧", "⬆", "⇪").forEach { label ->
+            val spec = row3(globeAsLanguageKey = true, isEnglishMode = true, shiftLabel = label)
+            assertEquals(label, spec.label)
+            assertEquals(KeyAction.Shift, spec.action)
+        }
     }
 
     /// 系統不需要輸入法切換鍵時，底列沒有 🌐 可換 —— 第三排必須留著「英」，

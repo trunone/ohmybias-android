@@ -55,7 +55,8 @@ adb shell ime set info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService  # force
   `Prefs`（SharedPreferences 實作 IMEPreferences）、
   `ClipboardProcessor`（ICU Transliterator 簡繁轉換）。
 - `keyboard/`：`OhMyBiasImeService`（InputMethodService = InputEngineDelegate）、`KeyboardView`
-  （字母/數字/符號/注音/九宮格五頁，自訂 ViewGroup 手動排版）、`KeyButton`（自繪+觸控：點按/上下滑/長按/
+  （字母/數字/符號/注音/九宮格五頁，自訂 ViewGroup 手動排版）、`ShiftState`（英文 Shift 單按一次一字、
+  連按兩下／長按 Caps Lock，切換中英時重設；`ShiftStateTest` 在 JVM 測）、`KeyButton`（自繪+觸控：點按/上下滑/長按/
   連刪/空白鍵游標拖曳）、`CandidateBar`（候選列+工具列；按鈕定義表 `ToolbarItems` 與設定頁共用）、`CollectionPanelView`（符號/emoji/顏文字/常用語面板）、
   `CollectionData`（由 iOS 版機械轉換）、`LongPressData`（android.icu 曆法日期）、
   `HardwareKeyHandler`（實體鍵盤 KeyEvent → 引擎，語意同 macOS 版 YabomishInputController）、
