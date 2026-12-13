@@ -35,9 +35,9 @@ Upload key／publisher 憑證讀 `~/.secrets/ohmybias-keystore.properties`（不
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell ime enable info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService
 adb shell ime set    info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService
-# 測試字表（debug build）：
-adb push test.cin /data/local/tmp/liu.cin
-adb shell "run-as info.plateaukao.ohmybias sh -c 'cp /data/local/tmp/liu.cin files/shared/liu.cin'"
+# 換字表（debug build）：執行期只讀 CINM .bin，已無 .cin 匯入
+adb push my_liu.bin /data/local/tmp/liu.bin
+adb shell "run-as info.plateaukao.ohmybias sh -c 'cp /data/local/tmp/liu.bin files/shared/liu.bin'"
 adb shell am force-stop info.plateaukao.ohmybias   # 重啟讓 IME 重載表
 adb shell ime set info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService  # force-stop 後系統會退回預設鍵盤
 ```
@@ -46,7 +46,8 @@ adb shell ime set info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService  # force
 
 - `shared/`（`app/src/main/java/.../shared/`）：**禁止 import Android API**（org.json 除外 — Android
   runtime 內建、JVM 測試由 test 依賴補齊）。與 iOS `Shared/` 一對一：`InputEngine`（核心狀態機）、
-  `CINTable`/`CINCompiler`（CINM 二進位，格式與 iOS 完全相同可跨平台共用）、`CandidateRanker`、
+  `CINTable`（CINM 二進位 mmap 讀取，格式與 iOS 相同可跨平台共用）、`CINCompiler`（僅測試用：fixture
+  `.cin` → CINM，App 執行期不再編譯）、`CandidateRanker`、
   `SuggestionEngine`、`WikiCorpus`（PHM2 phrases.bin，與 iOS 共用同一份；`tools/convert_phrases_v2.py` 自舊 PHMM 轉製）、`ZhuyinLookup`（zhuyin/pinyin/char_freq mmap 二進位 ZYM2/PYM2/CFM2，`tools/gen_data_bins.py` 自 iOS 版 JSON 轉製；格式見該腳本，讀取端 `DataMaps.kt`）、`BigramSuggest`、`UserPhrases`、
   `PinnedOrder`（`,,PIN` 固定排序，pinned.txt 與 iOS 同格式；字頻學習已移除）、`SkinSettings`。平台抽象：`AppEnv`（sharedDir 路徑）、`BinData`（mmap LE 讀取）、
   `ClipboardBridge`、`DefaultPreferences.backing`。
@@ -63,7 +64,7 @@ adb shell ime set info.plateaukao.ohmybias/.keyboard.OhMyBiasImeService  # force
   四角縮放的卡片，幾何存 `Prefs.floatingRectDp`，可觸區同樣由 `onComputeInsets` 縮到卡片）。
   實體鍵盤三種畫面模式（`Prefs.hardKeyboardMode`：keypad／floating／bar）：浮動與底列把 IME 根視圖
   撐滿整個視窗、以 `onComputeInsets` 回報內容高度與可觸區（其餘觸控穿透到 app）。
-- `MainActivity`：設定頁（啟用鍵盤/匯入 liu.cin(SAF)/皮膚/偏好/自訂詞/測試輸入框）。
+- `MainActivity`：設定頁（啟用鍵盤/皮膚/偏好/自訂詞/測試輸入框）。
   `ToolbarSettingsActivity`：自訂工具列（10 格點選指定，操作模型同 ohmybias-skin 網站；
   存 `Prefs.toolbarButtons` 覆寫皮膚的 toolbarButtons，`SkinSettings.toolbarOverride` 注入）。
 
@@ -78,7 +79,9 @@ Application ID：`info.plateaukao.ohmybias`。
 
 ## 注意事項
 
-- **liu.cin 有版權（行易），只能使用者自行匯入、on-device 編譯，絕不預編/隨附 liu.bin。**
+- **字表已內建**：`assets/liu.bin`（CINM）由 [cin-tables](https://github.com/chinese-opendesktop/cin-tables)
+  的 `boshiamy.cin` 編譯，授權標示為 Free for non-commercial use；App 只讀 .bin，不再提供 .cin 匯入。
+  上游 plateaukao 版仍走「使用者自行匯入」，本 fork 與上游在此分歧。
 - `phrases.bin` 的 key 是詞首單字；萌典用「臺」不用「台」（打「台」不會出聯想，打「臺」才會）。
 - `KeyboardView`/根視圖 `clipChildren=false`（長按氣泡要凸出鍵外）— 因此子視圖 onDraw **不可用
   `canvas.drawColor`**（剪裁範圍超出邊界會蓋掉候選列），一律畫有界矩形。

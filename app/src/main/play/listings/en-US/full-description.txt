@@ -1,8 +1,7 @@
 OhMyBias is a minimal Boshiamy (嘸蝦米) input method keyboard — fully offline, requests zero permissions, and has no ads or tracking.
 
-
 Features:
-• Boshiamy input: radical composition, candidate selection, adaptive frequency ranking
+• Boshiamy input: radical composition, candidate selection, pinned candidate ordering
 • Word suggestions: MoeDict phrases (CC0) plus your own custom phrases
 • Five keyboard pages: letters, numbers, symbols, Zhuyin lookup, and a number pad
 • English passthrough: type English words directly in Chinese mode, space commits the whole word
@@ -11,7 +10,7 @@ Features:
 • Gestures: swipe up/down on keys, long-press menus, space-bar cursor dragging
 • Collection panels for symbols, emoji, kaomoji, and canned phrases
 • Custom skins: design in the companion web designer, export a .cskin file, apply with one tap
-• ,, command system: code reverse lookup, frequency reset, mode switches, and more
+• ,, command system: code reverse lookup, pinned ordering, mode switches, and more
 
 Privacy:
 • Requests no permissions at all — not even network access

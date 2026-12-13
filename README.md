@@ -51,7 +51,7 @@ app/src/main/java/info/plateaukao/ohmybias/
   shared/      # 平台無關引擎（對應 iOS Shared/；禁止 Android API）
   keyboard/    # IME service、鍵盤五頁、候選列、面板、主題、手勢
   android/     # SharedPreferences、剪貼簿（ICU）、Application
-  MainActivity # 設定頁（匯入字表/皮膚、偏好、自訂詞、測試輸入）
+  MainActivity # 設定頁（皮膚、偏好、自訂詞、測試輸入）
 app/src/main/assets/   # liu.bin（嘸蝦米）、phrases.bin（萌典）、s2t/t2s、zhuyin/pinyin/char_freq（mmap 二進位）
 tools/                 # 資料檔產生腳本（JSON → mmap 二進位）
 app/src/test/          # JUnit 引擎測試（移植自 iOS Tests/）

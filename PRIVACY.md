@@ -29,7 +29,7 @@ OhMyBias **collects, stores, and transmits no personal data whatsoever**.
 - The app requests **no Android permissions at all** — including network access,
   making it technically impossible to upload anything.
 - Everything you type, your custom
-  phrases, frequency statistics, and skin settings live only in the app's
+  phrases, pinned candidate order, and skin settings live only in the app's
   private directory on your device and never leave it.
 - No ads, no tracking, no third-party SDKs.
 - When you enable the keyboard, Android shows its standard warning that an IME
