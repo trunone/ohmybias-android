@@ -2,7 +2,6 @@ package info.plateaukao.ohmybias.shared
 
 import org.json.JSONObject
 import java.io.File
-import java.util.UUID
 
 /// 嘸蝦米二進位字表（CINM 格式）— 以 mmap 載入（零複製）。
 ///
@@ -375,25 +374,10 @@ class CINTable {
         publish(s)
     }
 
-    /// 從 .bin 二進位檔載入 — 測試與特化需求
+    /// 從指定 .bin 二進位檔載入 —— 測試與特化需求（正式流程走 [reload]，讀 sharedDir/liu.bin）
     fun loadBinFile(binPath: String) {
         val s = Snap()
         if (File(binPath).exists()) loadBin(binPath, s)
-        s.shortcuts = UserPhrases.shared.shortcuts
-        recomputeMaxCodeLength(s)
-        publish(s)
-    }
-
-    /// 從 .cin 文字檔編譯並載入 — 測試輔助
-    fun load(cinPath: String) {
-        val s = Snap()
-        val tmp = (System.getProperty("java.io.tmpdir") ?: "/tmp") + "/cin_" + UUID.randomUUID() + ".bin"
-        CINCompiler.compile(cinPath, tmp)
-        val f = File(tmp)
-        if (f.exists()) {
-            BinData.of(f)?.let { parseBinData(it, s) }
-            f.delete()
-        }
         s.shortcuts = UserPhrases.shared.shortcuts
         recomputeMaxCodeLength(s)
         publish(s)
@@ -441,7 +425,6 @@ class CINTable {
         }
         s.binData = d
     }
-
 
     // MARK: - Extras + 簡繁對照
 

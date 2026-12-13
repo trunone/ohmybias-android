@@ -26,7 +26,7 @@ class OhMyBiasApp : Application() {
 
     /// assets → sharedDir（引擎層統一走檔案路徑）。
     /// assets 只會隨 APK 安裝/更新而變 — 記住 lastUpdateTime，未變且檔案都在就整段跳過，
-    /// 不必每次啟動把六個資料檔全部讀進 heap 比對（取法 sweetlime 的延遲/一次性資料庫複製）
+    /// 不必每次啟動把資料檔全部讀進 heap 比對（取法 sweetlime 的延遲/一次性資料庫複製）
     private fun copyAssetsIfNeeded() {
         val names = listOf(
             "liu.bin", "phrases.bin", "zhuyin_data.bin", "pinyin_data.bin",
@@ -52,6 +52,10 @@ class OhMyBiasApp : Application() {
             }
         }
         // 全數成功才記 stamp — 失敗的下次啟動會重試
-        if (allOk) prefs.edit().putLong("apk_stamp", stamp).apply()
+        if (allOk) {
+            prefs.edit().putLong("apk_stamp", stamp).apply()
+            // 舊版使用者自行匯入的 liu.cin（數 MB）已無用途 —— 換成內建字表後順手回收空間
+            File(AppEnv.sharedDir, "liu.cin").delete()
+        }
     }
 }

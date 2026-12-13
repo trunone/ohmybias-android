@@ -35,7 +35,7 @@ class CINCompilerTest {
         val cin = writeCin(entries, charsPer)
         try {
             val table = CINTable()
-            table.load(cin.path)
+            table.loadCin(cin.path)
             assertTrue("字表應載入", !table.isEmpty)
             // 頭、中、尾都要對 —— 尾端正是舊格式溢位後讀到錯字的區段
             for (i in listOf(0, 1, entries / 2, entries - 2, entries - 1)) {
@@ -52,7 +52,7 @@ class CINCompilerTest {
         val cin = writeCin(entries = 20, charsPer = 3)
         try {
             val table = CINTable()
-            table.load(cin.path)
+            table.loadCin(cin.path)
             for (i in 0 until 20) {
                 assertEquals(charsFor(i, 3), table.lookup(codeFor(i)))
             }
@@ -69,7 +69,7 @@ class CINCompilerTest {
         val cin = writeCin(entries, charsPer = 100)
         try {
             val table = CINTable()
-            table.load(cin.path)
+            table.loadCin(cin.path)
             val last = entries - 1
             val lastChar = charsFor(last, 100).first()
             assertTrue("尾端的字要能反查回自己的碼", codeFor(last) in table.reverseLookup(lastChar))

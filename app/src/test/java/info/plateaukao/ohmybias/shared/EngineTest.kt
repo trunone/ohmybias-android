@@ -94,7 +94,7 @@ fun makeFixtureTable(): CINTable {
     val path = File(System.getProperty("java.io.tmpdir"), "ohmybias_test_${UUID.randomUUID()}.cin")
     path.writeText(FIXTURE_CIN, Charsets.UTF_8)
     val table = CINTable()
-    table.load(path.path)
+    table.loadCin(path.path)
     path.delete()
     return table
 }
@@ -420,7 +420,7 @@ x 伍
         val path = File(System.getProperty("java.io.tmpdir"), "ohmybias_test_vrsf_${UUID.randomUUID()}.cin")
         path.writeText(customCin, Charsets.UTF_8)
         val table = CINTable()
-        table.load(path.path)
+        table.loadCin(path.path)
         path.delete()
 
         val engine5 = InputEngine(cinTable = table, prefs = MockPrefs())

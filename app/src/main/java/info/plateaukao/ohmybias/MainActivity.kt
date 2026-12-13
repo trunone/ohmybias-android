@@ -24,7 +24,6 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import info.plateaukao.ohmybias.android.Prefs
-import info.plateaukao.ohmybias.shared.AppEnv
 import info.plateaukao.ohmybias.shared.CINTable
 import info.plateaukao.ohmybias.shared.SkinSettings
 import org.json.JSONObject

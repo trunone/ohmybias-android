@@ -5,8 +5,8 @@ import java.io.File
 
 /// .cin 文字檔 → CINM 二進位（供 mmap 載入）。格式與 iOS 版完全相同，檔案可跨平台共用。
 ///
-/// ⚠️  重要：.cin 檔有版權（如行易的嘸蝦米）。本編譯器只在使用者匯入時 on-device 執行，
-///    絕不預編或隨附 .bin — 它們是版權素材的衍生物。
+/// ⚠️  重要：.cin 檔有版權（如行易的嘸蝦米）。本編譯器只在 JVM 測試裡把 fixture .cin
+///    編成 .bin，驗證 CINM 格式與讀取端；App 執行期只讀已內建的 `assets/liu.bin`。
 object CINCompiler {
 
     /// CINM 格式版本（header offset 88）。0 = 未標版本的舊檔（val index 位移只有 u16，
